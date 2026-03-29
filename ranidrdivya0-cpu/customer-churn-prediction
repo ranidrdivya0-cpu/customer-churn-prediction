@@ -1,0 +1,221 @@
+# 🚀 End-to-End Customer Churn Prediction (Python, Machine Learning, Flask & FastAPI)
+
+Welcome! This is a complete, modular Machine Learning project built to predict whether a customer will "churn" (stop using a product/service). 
+
+This project is built from scratch and covers:
+1. **Data Generation** (creating synthetic data).
+2. **Model Training** (using Scikit-Learn `RandomForestClassifier`).
+3. **API Deployment** (using BOTH **Flask** and **FastAPI**).
+
+---
+
+## 🛠️ Technology Stack
+- **Python 3.x**
+- **Data Manipulation:** `pandas`, `numpy`
+- **Machine Learning:** `scikit-learn`, `joblib`
+- **Web App / API:** `flask`, `fastapi`, `uvicorn`, `pydantic`
+
+---
+
+## 📂 Project Structure & Code
+
+Follow the steps below to recreate this project on your machine. Create the following files in a single folder.
+
+### 1️⃣ `requirements.txt`
+*This file lists all the dependencies required to run the project.*
+```text
+pandas
+numpy
+scikit-learn
+joblib
+flask
+fastapi
+uvicorn
+pydantic
+```
+**To install:** `pip install -r requirements.txt`
+
+---
+
+### 2️⃣ `data_generator.py`
+*This script generates realistic synthetic data (`customer_data.csv`) for us to train our model on.*
+```python
+import pandas as pd
+import numpy as np
+import os
+
+def generate_data(num_samples=2000):
+    print(f"Generating {num_samples} synthetic customer records...")
+    np.random.seed(42)
+    
+    data = {
+        'CustomerID': range(1, num_samples + 1),
+        'Age': np.random.randint(18, 75, num_samples),
+        'Tenure': np.random.randint(1, 72, num_samples),
+        'MonthlyCharges': np.random.uniform(20.0, 120.0, num_samples),
+        'TotalCharges': np.random.uniform(20.0, 8000.0, num_samples),
+        'ContractType': np.random.choice([0, 1, 2], num_samples),
+        'InternetService': np.random.choice([0, 1, 2], num_samples),
+        'TechSupport': np.random.choice([0, 1], num_samples),
+        'Churn': np.random.choice([0, 1], num_samples, p=[0.70, 0.30])
+    }
+    
+    df = pd.DataFrame(data)
+    df.to_csv('customer_data.csv', index=False)
+    print("✅ Data successfully generated and saved to 'customer_data.csv'")
+
+if __name__ == "__main__":
+    generate_data()
+```
+**To run:** `python data_generator.py`
+
+---
+
+### 3️⃣ `train.py`
+*This script trains a Random Forest model on the CSV data and saves it as `churn_model.pkl`.*
+```python
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import accuracy_score, classification_report
+import joblib
+import os
+
+def train_and_evaluate():
+    data_path = 'customer_data.csv'
+    
+    if not os.path.exists(data_path):
+        print(f"❌ Error: {data_path} not found. Run data_generator.py first.")
+        return
+        
+    df = pd.read_csv(data_path)
+    X = df.drop(['CustomerID', 'Churn'], axis=1)
+    y = df['Churn']
+    
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+    
+    print("Training Random Forest Classifier...")
+    model = RandomForestClassifier(n_estimators=100, random_state=42)
+    model.fit(X_train, y_train)
+    
+    predictions = model.predict(X_test)
+    print(f"Accuracy: {accuracy_score(y_test, predictions) * 100:.2f}%")
+    print(classification_report(y_test, predictions))
+    
+    joblib.dump(model, 'churn_model.pkl')
+    print("✅ Model saved to 'churn_model.pkl'")
+
+if __name__ == "__main__":
+    train_and_evaluate()
+```
+**To run:** `python train.py`
+
+---
+
+### 4️⃣ `flask_app.py`
+*This deploys our model using Flask on port 5000.*
+```python
+from flask import Flask, request, jsonify
+import joblib
+import pandas as pd
+import os
+
+app = Flask(__name__)
+model = joblib.load('churn_model.pkl') if os.path.exists('churn_model.pkl') else None
+
+@app.route('/', methods=['GET'])
+def health_check():
+    return jsonify({"message": "Flask Churn API is running!"})
+
+@app.route('/predict', methods=['POST'])
+def predict():
+    if model is None: return jsonify({"error": "Model not found!"}), 500
+    try:
+        data = request.get_json()
+        df = pd.DataFrame([data] if isinstance(data, dict) else data)
+        prediction = model.predict(df)
+        probability = model.predict_proba(df)[:, 1]
+        
+        return jsonify({
+            "prediction": int(prediction[0]),
+            "churn_probability": round(float(probability[0]), 4),
+            "will_churn": bool(prediction[0] == 1)
+        })
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=5000, debug=True)
+```
+**To run:** `python flask_app.py`
+
+---
+
+### 5️⃣ `fastapi_app.py`
+*This deploys our model using FastAPI for blazing fast performance on port 8000.*
+```python
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+import joblib
+import pandas as pd
+import os
+
+app = FastAPI(title="Churn Prediction API")
+model = joblib.load('churn_model.pkl') if os.path.exists('churn_model.pkl') else None
+
+class CustomerData(BaseModel):
+    Age: int
+    Tenure: int
+    MonthlyCharges: float
+    TotalCharges: float
+    ContractType: int
+    InternetService: int
+    TechSupport: int
+
+@app.get("/")
+def read_root():
+    return {"message": "FastAPI Churn API is running!"}
+
+@app.post("/predict")
+def predict_churn(customer: CustomerData):
+    if model is None: raise HTTPException(status_code=500, detail="Model not found.")
+    try:
+        df = pd.DataFrame([customer.dict()])
+        prediction = model.predict(df)
+        probability = model.predict_proba(df)[:, 1]
+        
+        return {
+            "prediction": int(prediction[0]),
+            "churn_probability": round(float(probability[0]), 4),
+            "will_churn": bool(prediction[0] == 1)
+        }
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+# To run: uvicorn fastapi_app:app --reload --port 8000
+```
+**To run:** `uvicorn fastapi_app:app --reload --port 8000`
+
+---
+
+## 📡 Testing the API
+
+You can test either API by sending a `POST` request to `http://localhost:5000/predict` (Flask) or `http://localhost:8000/predict` (FastAPI) with the following JSON payload:
+
+```json
+{
+    "Age": 34,
+    "Tenure": 12,
+    "MonthlyCharges": 75.5,
+    "TotalCharges": 906.0,
+    "ContractType": 0,
+    "InternetService": 1,
+    "TechSupport": 0
+}
+```
+
+If you are using **FastAPI**, you can easily test this without any extra software by visiting your Swagger UI at `http://localhost:8000/docs`.
+
+---
+*Created by DIVYA Rani 
+
