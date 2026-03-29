@@ -1,0 +1,127 @@
+# customer-churn-prediction
+Customer churn prediction with Python ML, Flask &amp; Fast   APIs.
+# 🚀 Customer Churn Prediction Using Python & Machine Learning | Flask | FastAPI
+
+Welcome to the **Customer Churn Prediction** project! This repository contains a fully structured, end-to-end Machine Learning pipeline that predicts whether a customer will stop doing business with a company (churn). 
+
+This version uses the famous **Telco Customer Churn** dataset and includes training a Random Forest Classifier and serving predictions via fully functional HTTP APIs using BOTH **Flask** and **FastAPI**.
+
+## 🌟 Key Features
+- **Real-World Data**: Trained on the Kaggle IBM Telco Customer Churn dataset.
+- **Machine Learning Model**: Uses `scikit-learn` to train a Random Forest classifier with a robust data preprocessing pipeline.
+- **Flask REST API**: A traditional, easy-to-understand synchronous web framework.
+- **FastAPI REST API**: A modern, highly performant, auto-documenting asynchronous web framework.
+- **Production Ready**: Clean, modular code, ready for containerization or direct deployment.
+
+---
+
+## 🛠️ Technology Stack
+- **Language:** Python 3.x
+- **Data Manipulation:** Pandas, NumPy
+- **Machine Learning:** Scikit-Learn, Joblib
+- **Web Frameworks:** Flask, FastAPI
+- **ASGI Server (FastAPI):** Uvicorn
+
+---
+
+## 📂 Project Structure
+```text
+Customer_Churn_Prediction/
+│
+├── train_telco_model.py   # Code to train the ML model & save it as telco_churn_model.pkl
+├── flask_app.py           # REST API using Flask
+├── fastapi_app.py         # REST API using FastAPI
+├── requirements.txt       # Project dependencies
+└── README.md              # Project documentation (You are here)
+```
+
+---
+
+## ⚙️ Installation & Setup
+
+Follow these steps to set up the project locally on your machine.
+
+### 1. Clone the Repository
+```bash
+git clone https://github.com/your-username/customer-churn-prediction.git
+cd customer-churn-prediction
+```
+
+### 2. Create a Virtual Environment (Recommended)
+```bash
+python -m venv venv
+# On Windows:
+venv\Scripts\activate
+# On Mac/Linux:
+source venv/bin/activate
+```
+
+### 3. Install Dependencies
+```bash
+pip install -r requirements.txt
+```
+
+---
+
+## 🚀 Running the Project
+
+### Step 1: Train the Model
+Ensure you have the dataset `WA_Fn-UseC_-Telco-Customer-Churn.csv` path correct in your script, then train the Machine Learning model. This will output a `telco_churn_model.pkl` file:
+```bash
+python train_telco_model.py
+```
+
+### Step 2: Run the API Server
+
+You have two choices for running the API: **Flask** or **FastAPI**.
+
+#### Option A: Running with Flask
+```bash
+python flask_app.py
+```
+- The API will be available at `http://localhost:5000`
+- **POST** requests go to `http://localhost:5000/predict`
+
+#### Option B: Running with FastAPI (Recommended)
+```bash
+uvicorn fastapi_app:app --reload --port 8000
+```
+- The API will be available at `http://localhost:8000`
+- **Interactive Swagger Docs** available at `http://localhost:8000/docs`
+
+---
+
+## 📡 API Usage & Endpoints
+
+### Endpoint: `/predict`
+- **Method:** `POST`
+- **Content-Type:** `application/json`
+
+#### Request Payload
+```json
+{
+    "tenure": 12,
+    "MonthlyCharges": 75.5,
+    "TotalCharges": 906.0,
+    "Contract": "Month-to-month",
+    "InternetService": "Fiber optic",
+    "PaymentMethod": "Electronic check"
+}
+```
+
+#### Response Payload
+```json
+{
+    "prediction": 1,
+    "churn_probability": 0.8124,
+    "will_churn": true
+}
+```
+
+---
+
+## 🤝 Contributing
+Contributions are welcome! If you find a bug or want to suggest an improvement, please feel free to open an issue or create a pull request.
+
+## 📜 License
+This project is licensed under the MIT License. Feel free to use and modify it as per your needs!
